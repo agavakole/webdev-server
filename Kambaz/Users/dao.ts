@@ -52,7 +52,7 @@ export default function UsersDao(db) {
     const index = users.findIndex((item) => item._id === userId);
 
     if (index !== -1) {
-      users[index] = { ...users[index], ...user, _id: userId };
+      users[index] = { ...users[index], ...user, role: users[index].role, _id: userId };
     }
 
     return users[index];
