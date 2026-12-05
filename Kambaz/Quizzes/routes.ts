@@ -15,6 +15,16 @@ export default function QuizRoutes(app, db) {
     return dao.findAttemptsForStudent(quiz._id, studentId).length >= maxAttempts;
   };
 
+  const attemptForStudent = (attempt, quiz, studentId) => {
+    const show = canShowCorrectAnswers(quiz, studentId);
+    if (show) return { ...attempt, showCorrectAnswers: true };
+    return {
+      ...attempt,
+      showCorrectAnswers: false,
+      answers: attempt.answers.map(({ correct, pointsEarned, ...answer }) => answer),
+    };
+  };
+
   const studentQuiz = (quiz) => ({
     ...quiz,
     requiresAccessCode: Boolean(quiz.accessCode),
@@ -91,7 +101,7 @@ export default function QuizRoutes(app, db) {
     if (!isStudent(req)) return res.sendStatus(403);
     const quiz = dao.findQuizById(req.params.quizId);
     if (!quiz || !canAccessCourse(req, quiz.course)) return res.sendStatus(404);
-    res.json(dao.findAttemptsForStudent(req.params.quizId, user._id).map((attempt) => ({ ...attempt, showCorrectAnswers: canShowCorrectAnswers(quiz, user._id) })));
+    res.json(dao.findAttemptsForStudent(req.params.quizId, user._id).map((attempt) => attemptForStudent(attempt, quiz, user._id)));
   };
 
   const submitAttempt = (req, res) => {
@@ -112,7 +122,7 @@ export default function QuizRoutes(app, db) {
     }
     const result = dao.submitAttempt(quiz, user._id, req.body.answers || []);
     if (result.error) return res.status(400).json({ message: result.error });
-    res.status(201).json({ ...result, showCorrectAnswers: canShowCorrectAnswers(quiz, user._id) });
+    res.status(201).json(attemptForStudent(result, quiz, user._id));
   };
 
   app.get("/api/courses/:courseId/quizzes", findQuizzesForCourse);
