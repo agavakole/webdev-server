@@ -5,7 +5,7 @@ export default function QuizRoutes(app, db) {
 
   const currentUser = (req) => req.session["currentUser"];
   const isFaculty = (req) => currentUser(req)?.role === "FACULTY";
-  const isStudent = (req) => currentUser(req)?.role === "STUDENT";
+  const isStudent = (req) => Boolean(currentUser(req) && currentUser(req).role !== "FACULTY");
   const canAccessCourse = (req, courseId) => Boolean(currentUser(req) && db.enrollments.some((item) => item.user === currentUser(req)._id && item.course === courseId));
 
   const canShowCorrectAnswers = (quiz, studentId) => {
