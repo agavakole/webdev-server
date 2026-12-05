@@ -1,0 +1,97 @@
+import QuizzesDao from "./dao";
+
+export default function QuizRoutes(app, db) {
+  const dao = QuizzesDao(db);
+
+  const currentUser = (req) => req.session["currentUser"];
+  const isFaculty = (req) => currentUser(req)?.role === "FACULTY";
+  const isStudent = (req) => currentUser(req)?.role === "STUDENT";
+
+  const studentQuiz = (quiz) => ({
+    ...quiz,
+    accessCode: "",
+    questions: (quiz.questions || []).map((question) => {
+      const { correctAnswer, acceptableAnswers, ...visibleQuestion } = question;
+      return visibleQuestion;
+    }),
+  });
+
+  const findQuizzesForCourse = (req, res) => {
+    const user = currentUser(req);
+    if (!user) return res.sendStatus(401);
+    const quizzes = dao.findQuizzesForCourse(req.params.courseId);
+    res.json(isFaculty(req) ? quizzes : quizzes.filter((quiz) => quiz.published).map(studentQuiz));
+  };
+
+  const createQuiz = (req, res) => {
+    if (!isFaculty(req)) return res.sendStatus(403);
+    res.status(201).json(dao.createQuiz(req.params.courseId));
+  };
+
+  const findQuiz = (req, res) => {
+    const user = currentUser(req);
+    if (!user) return res.sendStatus(401);
+    const quiz = dao.findQuizById(req.params.quizId);
+    if (!quiz) return res.sendStatus(404);
+    if (isStudent(req) && !quiz.published) return res.sendStatus(404);
+    res.json(isFaculty(req) ? quiz : studentQuiz(quiz));
+  };
+
+  const updateQuiz = (req, res) => {
+    if (!isFaculty(req)) return res.sendStatus(403);
+    const updated = dao.updateQuiz(req.params.quizId, req.body);
+    if (!updated) return res.sendStatus(404);
+    res.json(updated);
+  };
+
+  const deleteQuiz = (req, res) => {
+    if (!isFaculty(req)) return res.sendStatus(403);
+    dao.deleteQuiz(req.params.quizId);
+    res.sendStatus(200);
+  };
+
+  const publishQuiz = (req, res) => {
+    if (!isFaculty(req)) return res.sendStatus(403);
+    const quiz = dao.findQuizById(req.params.quizId);
+    if (!quiz) return res.sendStatus(404);
+    const updated = dao.updateQuiz(quiz._id, { published: !quiz.published });
+    res.json(updated);
+  };
+
+  const findAttempts = (req, res) => {
+    const user = currentUser(req);
+    if (!user) return res.sendStatus(401);
+    if (!isStudent(req)) return res.sendStatus(403);
+    res.json(dao.findAttemptsForStudent(req.params.quizId, user._id));
+  };
+
+  const submitAttempt = (req, res) => {
+    const user = currentUser(req);
+    if (!user) return res.sendStatus(401);
+    if (!isStudent(req)) return res.sendStatus(403);
+    const quiz = dao.findQuizById(req.params.quizId);
+    if (!quiz || !quiz.published) return res.sendStatus(404);
+    const now = new Date();
+    if (quiz.availableDate && now < new Date(quiz.availableDate)) {
+      return res.status(400).json({ message: "This quiz is not available yet" });
+    }
+    if (quiz.untilDate && now > new Date(quiz.untilDate)) {
+      return res.status(400).json({ message: "This quiz is closed" });
+    }
+    if (quiz.accessCode && quiz.accessCode !== req.body.accessCode) {
+      return res.status(403).json({ message: "Incorrect access code" });
+    }
+    const result = dao.submitAttempt(quiz, user._id, req.body.answers || []);
+    if (result.error) return res.status(400).json({ message: result.error });
+    res.status(201).json(result);
+  };
+
+  app.get("/api/courses/:courseId/quizzes", findQuizzesForCourse);
+  app.post("/api/courses/:courseId/quizzes", createQuiz);
+  app.get("/api/quizzes/:quizId", findQuiz);
+  app.put("/api/quizzes/:quizId", updateQuiz);
+  app.delete("/api/quizzes/:quizId", deleteQuiz);
+  app.put("/api/quizzes/:quizId/publish", publishQuiz);
+  app.get("/api/quizzes/:quizId/attempts", findAttempts);
+  app.post("/api/quizzes/:quizId/attempts", submitAttempt);
+}
