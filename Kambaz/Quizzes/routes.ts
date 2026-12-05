@@ -6,9 +6,11 @@ export default function QuizRoutes(app, db) {
   const currentUser = (req) => req.session["currentUser"];
   const isFaculty = (req) => currentUser(req)?.role === "FACULTY";
   const isStudent = (req) => currentUser(req)?.role === "STUDENT";
+  const canAccessCourse = (req, courseId) => Boolean(currentUser(req) && db.enrollments.some((item) => item.user === currentUser(req)._id && item.course === courseId));
 
   const studentQuiz = (quiz) => ({
     ...quiz,
+    requiresAccessCode: Boolean(quiz.accessCode),
     accessCode: "",
     questions: (quiz.questions || []).map((question) => {
       const { correctAnswer, acceptableAnswers, ...visibleQuestion } = question;
@@ -19,12 +21,14 @@ export default function QuizRoutes(app, db) {
   const findQuizzesForCourse = (req, res) => {
     const user = currentUser(req);
     if (!user) return res.sendStatus(401);
+    if (!canAccessCourse(req, req.params.courseId)) return res.sendStatus(403);
     const quizzes = dao.findQuizzesForCourse(req.params.courseId);
     res.json(isFaculty(req) ? quizzes : quizzes.filter((quiz) => quiz.published).map(studentQuiz));
   };
 
   const createQuiz = (req, res) => {
     if (!isFaculty(req)) return res.sendStatus(403);
+    if (!canAccessCourse(req, req.params.courseId)) return res.sendStatus(403);
     res.status(201).json(dao.createQuiz(req.params.courseId));
   };
 
@@ -33,6 +37,7 @@ export default function QuizRoutes(app, db) {
     if (!user) return res.sendStatus(401);
     const quiz = dao.findQuizById(req.params.quizId);
     if (!quiz) return res.sendStatus(404);
+    if (!canAccessCourse(req, quiz.course)) return res.sendStatus(403);
     if (isStudent(req) && !quiz.published) return res.sendStatus(404);
     res.json(isFaculty(req) ? quiz : studentQuiz(quiz));
   };
