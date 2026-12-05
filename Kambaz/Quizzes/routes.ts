@@ -121,7 +121,7 @@ export default function QuizRoutes(app, db) {
       return res.status(403).json({ message: "Incorrect access code" });
     }
     const result = dao.submitAttempt(quiz, user._id, req.body.answers || []);
-    if (result.error) return res.status(400).json({ message: result.error });
+    if ("error" in result) return res.status(400).json({ message: result.error });
     res.status(201).json(attemptForStudent(result, quiz, user._id));
   };
 
