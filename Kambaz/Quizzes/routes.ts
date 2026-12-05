@@ -14,6 +14,14 @@ export default function QuizRoutes(app, db) {
     accessCode: "",
     questions: (quiz.questions || []).map((question) => {
       const { correctAnswer, acceptableAnswers, ...visibleQuestion } = question;
+      if (quiz.shuffleAnswers && question.type === "MULTIPLE_CHOICE") {
+        const choiceOrder = (question.choices || []).map((_, index) => index);
+        for (let index = choiceOrder.length - 1; index > 0; index -= 1) {
+          const swapIndex = Math.floor(Math.random() * (index + 1));
+          [choiceOrder[index], choiceOrder[swapIndex]] = [choiceOrder[swapIndex], choiceOrder[index]];
+        }
+        return { ...visibleQuestion, choices: choiceOrder.map((index) => question.choices[index]), choiceOrder };
+      }
       return visibleQuestion;
     }),
   });
