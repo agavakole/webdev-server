@@ -44,6 +44,9 @@ export default function QuizRoutes(app, db) {
 
   const updateQuiz = (req, res) => {
     if (!isFaculty(req)) return res.sendStatus(403);
+    const existing = dao.findQuizById(req.params.quizId);
+    if (!existing) return res.sendStatus(404);
+    if (!canAccessCourse(req, existing.course)) return res.sendStatus(403);
     const updated = dao.updateQuiz(req.params.quizId, req.body);
     if (!updated) return res.sendStatus(404);
     res.json(updated);
@@ -51,6 +54,9 @@ export default function QuizRoutes(app, db) {
 
   const deleteQuiz = (req, res) => {
     if (!isFaculty(req)) return res.sendStatus(403);
+    const existing = dao.findQuizById(req.params.quizId);
+    if (!existing) return res.sendStatus(404);
+    if (!canAccessCourse(req, existing.course)) return res.sendStatus(403);
     dao.deleteQuiz(req.params.quizId);
     res.sendStatus(200);
   };
@@ -59,6 +65,7 @@ export default function QuizRoutes(app, db) {
     if (!isFaculty(req)) return res.sendStatus(403);
     const quiz = dao.findQuizById(req.params.quizId);
     if (!quiz) return res.sendStatus(404);
+    if (!canAccessCourse(req, quiz.course)) return res.sendStatus(403);
     const updated = dao.updateQuiz(quiz._id, { published: !quiz.published });
     res.json(updated);
   };
@@ -67,6 +74,8 @@ export default function QuizRoutes(app, db) {
     const user = currentUser(req);
     if (!user) return res.sendStatus(401);
     if (!isStudent(req)) return res.sendStatus(403);
+    const quiz = dao.findQuizById(req.params.quizId);
+    if (!quiz || !canAccessCourse(req, quiz.course)) return res.sendStatus(404);
     res.json(dao.findAttemptsForStudent(req.params.quizId, user._id));
   };
 
@@ -75,7 +84,7 @@ export default function QuizRoutes(app, db) {
     if (!user) return res.sendStatus(401);
     if (!isStudent(req)) return res.sendStatus(403);
     const quiz = dao.findQuizById(req.params.quizId);
-    if (!quiz || !quiz.published) return res.sendStatus(404);
+    if (!quiz || !quiz.published || !canAccessCourse(req, quiz.course)) return res.sendStatus(404);
     const now = new Date();
     if (quiz.availableDate && now < new Date(quiz.availableDate)) {
       return res.status(400).json({ message: "This quiz is not available yet" });
