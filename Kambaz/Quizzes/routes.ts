@@ -101,7 +101,11 @@ export default function QuizRoutes(app, db) {
     if (!isStudent(req)) return res.sendStatus(403);
     const quiz = dao.findQuizById(req.params.quizId);
     if (!quiz || !canAccessCourse(req, quiz.course)) return res.sendStatus(404);
-    res.json(dao.findAttemptsForStudent(req.params.quizId, user._id).map((attempt) => attemptForStudent(attempt, quiz, user._id)));
+    const savedAttempts = dao.findAttemptsForStudent(req.params.quizId, user._id);
+    res.json({
+      attemptsUsed: savedAttempts.length,
+      lastAttempt: savedAttempts[0] ? attemptForStudent(savedAttempts[0], quiz, user._id) : null,
+    });
   };
 
   const submitAttempt = (req, res) => {
