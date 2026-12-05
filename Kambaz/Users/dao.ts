@@ -17,7 +17,7 @@ export default function UsersDao(db) {
       firstName: user.firstName || "",
       lastName: user.lastName || "",
       email: user.email || "",
-      role: user.role || "STUDENT",
+      role: user.role === "FACULTY" ? "FACULTY" : "STUDENT",
       loginId: user.loginId || user.username,
       section: user.section || "",
       lastActivity: user.lastActivity || "",
