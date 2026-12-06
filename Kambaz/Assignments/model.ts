@@ -13,8 +13,6 @@ const assignmentSchema = new mongoose.Schema(
   { collection: "assignments" }
 );
 
-const AssignmentModel =
-  mongoose.models.AssignmentModel ||
-  mongoose.model("AssignmentModel", assignmentSchema);
+const AssignmentModel = mongoose.model("AssignmentModel", assignmentSchema);
 
 export default AssignmentModel;
