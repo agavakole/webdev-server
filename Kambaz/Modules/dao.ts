@@ -15,9 +15,10 @@ export default function ModulesDao() {
     ModuleModel.deleteOne({ _id: moduleId });
 
   const updateModule = async (moduleId, moduleUpdates) => {
+    const { _id, ...updates } = moduleUpdates;
     await ModuleModel.updateOne(
       { _id: moduleId },
-      { $set: moduleUpdates }
+      { $set: updates }
     );
     return ModuleModel.findById(moduleId).lean();
   };
