@@ -5,6 +5,10 @@ export default function TodosRoutes(app) {
 
   app.get("/lab6/todos", async (req, res) => {
     try {
+      if (req.query.completed === "true") {
+        res.json(await dao.findCompletedTodos());
+        return;
+      }
       res.json(await dao.findAllTodos());
     } catch (error) {
       res.status(500).json({ message: "Unable to find todos" });
