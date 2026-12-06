@@ -38,12 +38,12 @@ app.use(express.json());
 
 Hello(app);
 Lab5(app);
-UserRoutes(app, db);
-CourseRoutes(app, db);
+UserRoutes(app);
+CourseRoutes(app);
 ModuleRoutes(app, db);
 AssignmentRoutes(app, db);
 EnrollmentRoutes(app, db);
-PeopleRoutes(app, db);
+PeopleRoutes(app);
 
 const startServer = async () => {
   try {
