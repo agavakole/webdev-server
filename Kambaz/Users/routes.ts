@@ -13,11 +13,6 @@ export default function UserRoutes(app) {
   };
 
   const findUserById = async (req, res) => {
-    if (!canManageUsers(req)) {
-      res.sendStatus(403);
-      return;
-    }
-
     try {
       const user = await dao.findUserById(req.params.userId);
 
@@ -34,11 +29,6 @@ export default function UserRoutes(app) {
   };
 
   const createUser = async (req, res) => {
-    if (!canManageUsers(req)) {
-      res.sendStatus(403);
-      return;
-    }
-
     try {
       const existingUser = await dao.findUserByUsername(req.body.username);
 
@@ -117,7 +107,7 @@ export default function UserRoutes(app) {
         return;
       }
 
-      if (currentUser._id === userId) {
+      if (currentUser && currentUser._id === userId) {
         req.session["currentUser"] = updatedUser;
       }
 
@@ -129,11 +119,6 @@ export default function UserRoutes(app) {
   };
 
   const deleteUser = async (req, res) => {
-    if (!canManageUsers(req)) {
-      res.sendStatus(403);
-      return;
-    }
-
     try {
       await dao.deleteUser(req.params.userId);
       res.sendStatus(200);
