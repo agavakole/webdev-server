@@ -10,16 +10,19 @@ Express.js HTTP server for the CS5610 Kambaz application.
    npm install
    ```
 
-2. Copy `.env.example` to `.env` and keep the local values:
+2. Install and start MongoDB locally, then import the five JSON seed files from `Kambaz/Database` into a database named `kambaz`. Create these collections: `users`, `courses`, `modules`, `assignments`, and `enrollments`.
+
+3. Copy `.env.example` to `.env` and set the local MongoDB connection string:
 
    ```env
    SERVER_ENV=development
    CLIENT_URL=http://localhost:3000
    SERVER_URL=http://localhost:4000
+   DATABASE_CONNECTION_STRING=mongodb://127.0.0.1:27017/kambaz
    SESSION_SECRET=replace-this-with-a-long-random-secret
    ```
 
-3. Start the server:
+4. Start the server:
 
    ```bash
    npm run dev
@@ -35,14 +38,18 @@ The server listens on port 4000. The Next.js client runs separately on port 3000
 - `GET /api/courses` — all Kambaz courses
 - `GET /api/courses/RS101/modules` — modules for a course
 - `GET /api/courses/RS101/assignments` — assignments for a course
+- `GET /api/users` — users (administrator session required)
 
-## Render
+## Render deployment
 
-- Build command: `npm install`
-- Start command: `npm start`
-- Set `SERVER_ENV=production`
-- Set `CLIENT_URL` to the deployed Vercel origin, without a trailing slash
-- Set `SERVER_URL` to the Render hostname without `https://`
-- Set `SESSION_SECRET` to a private random phrase
+Create a separate Render web service for Chapter 6 so the Chapter 5 service remains unchanged.
 
-Do not commit `.env`. The server uses in-memory arrays loaded from the JSON seed files; data resets when the process restarts.
+Set these environment variables on the new service:
+
+- `DATABASE_CONNECTION_STRING` — MongoDB Atlas connection string ending in `/kambaz`
+- `CLIENT_URL` — deployed Chapter 6 Vercel origin, without a trailing slash
+- `SERVER_URL` — new Render hostname without `https://`
+- `SERVER_ENV=production`
+- `SESSION_SECRET` — a long, private random phrase
+
+Use `npm install` as the build command and `npm start` as the start command. Do not commit `.env` or expose database credentials.
