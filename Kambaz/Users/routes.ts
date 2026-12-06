@@ -3,28 +3,36 @@ import UsersDao from "./dao";
 export default function UserRoutes(app, db) {
   const dao = UsersDao(db);
 
-  const signup = (req, res) => {
-    const existingUser = dao.findUserByUsername(req.body.username);
+  const signup = async (req, res) => {
+    try {
+      const existingUser = await dao.findUserByUsername(req.body.username);
 
-    if (existingUser) {
-      res.status(400).json({ message: "Username already in use" });
-      return;
-    }
+      if (existingUser) {
+        res.status(400).json({ message: "Username already in use" });
+        return;
+      }
 
-    const currentUser = dao.createUser(req.body);
-    req.session["currentUser"] = currentUser;
-    res.json(currentUser);
-  };
-
-  const signin = (req, res) => {
-    const { username, password } = req.body;
-    const currentUser = dao.findUserByCredentials(username, password);
-
-    if (currentUser) {
+      const currentUser = await dao.createUser(req.body);
       req.session["currentUser"] = currentUser;
       res.json(currentUser);
-    } else {
-      res.status(401).json({ message: "Unable to login. Try again later." });
+    } catch (error) {
+      res.status(500).json({ message: "Unable to create user" });
+    }
+  };
+
+  const signin = async (req, res) => {
+    try {
+      const { username, password } = req.body;
+      const currentUser = await dao.findUserByCredentials(username, password);
+
+      if (currentUser) {
+        req.session["currentUser"] = currentUser;
+        res.json(currentUser);
+      } else {
+        res.status(401).json({ message: "Unable to login. Try again later." });
+      }
+    } catch (error) {
+      res.status(500).json({ message: "Unable to login" });
     }
   };
 
@@ -45,7 +53,7 @@ export default function UserRoutes(app, db) {
     res.json(currentUser);
   };
 
-  const updateUser = (req, res) => {
+  const updateUser = async (req, res) => {
     const { userId } = req.params;
     const currentUser = req.session["currentUser"];
 
@@ -54,9 +62,19 @@ export default function UserRoutes(app, db) {
       return;
     }
 
-    const updatedUser = dao.updateUser(userId, req.body);
-    req.session["currentUser"] = updatedUser;
-    res.json(updatedUser);
+    try {
+      const updatedUser = await dao.updateUser(userId, req.body);
+
+      if (!updatedUser) {
+        res.sendStatus(404);
+        return;
+      }
+
+      req.session["currentUser"] = updatedUser;
+      res.json(updatedUser);
+    } catch (error) {
+      res.status(500).json({ message: "Unable to update user" });
+    }
   };
 
   app.post("/api/users/signup", signup);
