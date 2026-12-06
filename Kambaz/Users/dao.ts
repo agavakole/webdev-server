@@ -1,12 +1,16 @@
 import { v4 as uuidv4 } from "uuid";
 import UserModel from "./model";
+import EnrollmentModel from "../Enrollments/model";
 
-export default function UsersDao(db) {
+export default function UsersDao() {
   const findUserByCredentials = (username, password) =>
     UserModel.findOne({ username, password }).lean();
 
   const findUserByUsername = (username) =>
     UserModel.findOne({ username }).lean();
+
+  const findAllUsers = () =>
+    UserModel.find().lean();
 
   const createUser = async (user) => {
     const newUser = new UserModel({
@@ -31,18 +35,15 @@ export default function UsersDao(db) {
     UserModel.findById(userId).lean();
 
   const findUsersForCourse = async (courseId) => {
-    const enrolledUserIds = db.enrollments
-      .filter((enrollment) => enrollment.course === courseId)
-      .map((enrollment) => enrollment.user);
-
-    return UserModel.find({ _id: { $in: enrolledUserIds } }).lean();
+    const enrollments = await EnrollmentModel.find({ course: courseId })
+      .populate("user")
+      .lean();
+    return enrollments.map((enrollment) => enrollment.user).filter(Boolean);
   };
 
   const deleteUser = async (userId) => {
+    await EnrollmentModel.deleteMany({ user: userId });
     await UserModel.deleteOne({ _id: userId });
-    db.enrollments = db.enrollments.filter(
-      (enrollment) => enrollment.user !== userId
-    );
   };
 
   const updateUser = async (userId, user) => {
@@ -56,6 +57,7 @@ export default function UsersDao(db) {
   return {
     findUserByCredentials,
     findUserByUsername,
+    findAllUsers,
     createUser,
     findUserById,
     findUsersForCourse,
