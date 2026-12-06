@@ -5,6 +5,9 @@ export default function ModulesDao() {
   const findModulesForCourse = (courseId) =>
     ModuleModel.find({ course: courseId }).lean();
 
+  const findModuleById = (moduleId) =>
+    ModuleModel.findById(moduleId).lean();
+
   const createModule = async (module) => {
     const newModule = new ModuleModel({ ...module, _id: uuidv4() });
     await newModule.save();
@@ -15,7 +18,7 @@ export default function ModulesDao() {
     ModuleModel.deleteOne({ _id: moduleId });
 
   const updateModule = async (moduleId, moduleUpdates) => {
-    const { _id, ...updates } = moduleUpdates;
+    const { _id, course, ...updates } = moduleUpdates;
     await ModuleModel.updateOne(
       { _id: moduleId },
       { $set: updates }
@@ -25,6 +28,7 @@ export default function ModulesDao() {
 
   return {
     findModulesForCourse,
+    findModuleById,
     createModule,
     deleteModule,
     updateModule,

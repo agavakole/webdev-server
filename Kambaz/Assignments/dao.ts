@@ -5,6 +5,9 @@ export default function AssignmentsDao() {
   const findAssignmentsForCourse = (courseId) =>
     AssignmentModel.find({ course: courseId }).lean();
 
+  const findAssignmentById = (assignmentId) =>
+    AssignmentModel.findById(assignmentId).lean();
+
   const createAssignment = async (assignment) => {
     const created = new AssignmentModel({ ...assignment, _id: uuidv4() });
     await created.save();
@@ -12,7 +15,7 @@ export default function AssignmentsDao() {
   };
 
   const updateAssignment = async (assignmentId, updates) => {
-    const { _id, ...assignmentUpdates } = updates;
+    const { _id, course, ...assignmentUpdates } = updates;
     await AssignmentModel.updateOne(
       { _id: assignmentId },
       { $set: assignmentUpdates }
@@ -25,6 +28,7 @@ export default function AssignmentsDao() {
 
   return {
     findAssignmentsForCourse,
+    findAssignmentById,
     createAssignment,
     updateAssignment,
     deleteAssignment,
