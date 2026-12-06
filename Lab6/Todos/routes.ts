@@ -23,6 +23,19 @@ export default function TodosRoutes(app) {
     }
   });
 
+  app.get("/lab6/todos/:todoId", async (req, res) => {
+    try {
+      const todo = await dao.findTodoById(req.params.todoId);
+      if (!todo) {
+        res.sendStatus(404);
+        return;
+      }
+      res.json(todo);
+    } catch (error) {
+      res.status(500).json({ message: "Unable to find todo" });
+    }
+  });
+
   app.post("/lab6/todos", async (req, res) => {
     try {
       res.json(await dao.createTodo(req.body));
