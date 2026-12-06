@@ -10,45 +10,62 @@ export default function PeopleRoutes(app, db) {
     return currentUser && (currentUser.role === "FACULTY" || currentUser.role === "ADMIN");
   };
 
-  const findPeopleForCourse = (req, res) => {
-    res.json(usersDao.findUsersForCourse(req.params.courseId));
+  const findPeopleForCourse = async (req, res) => {
+    try {
+      const users = await usersDao.findUsersForCourse(req.params.courseId);
+      res.json(users);
+    } catch (error) {
+      res.status(500).json({ message: "Unable to find people for this course" });
+    }
   };
 
-  const createPerson = (req, res) => {
+  const createPerson = async (req, res) => {
     if (!canManagePeople(req)) {
       res.sendStatus(403);
       return;
     }
 
-    const user = usersDao.createUser(req.body);
-    enrollmentsDao.enrollUserInCourse(user._id, req.params.courseId);
-    res.json(user);
+    try {
+      const user = await usersDao.createUser(req.body);
+      enrollmentsDao.enrollUserInCourse(user._id, req.params.courseId);
+      res.json(user);
+    } catch (error) {
+      res.status(500).json({ message: "Unable to create person" });
+    }
   };
 
-  const updatePerson = (req, res) => {
+  const updatePerson = async (req, res) => {
     if (!canManagePeople(req)) {
       res.sendStatus(403);
       return;
     }
 
-    const updatedUser = usersDao.updateUser(req.params.userId, req.body);
+    try {
+      const updatedUser = await usersDao.updateUser(req.params.userId, req.body);
 
-    if (!updatedUser) {
-      res.sendStatus(404);
-      return;
+      if (!updatedUser) {
+        res.sendStatus(404);
+        return;
+      }
+
+      res.json(updatedUser);
+    } catch (error) {
+      res.status(500).json({ message: "Unable to update person" });
     }
-
-    res.json(updatedUser);
   };
 
-  const deletePerson = (req, res) => {
+  const deletePerson = async (req, res) => {
     if (!canManagePeople(req)) {
       res.sendStatus(403);
       return;
     }
 
-    usersDao.deleteUser(req.params.userId);
-    res.sendStatus(200);
+    try {
+      await usersDao.deleteUser(req.params.userId);
+      res.sendStatus(200);
+    } catch (error) {
+      res.status(500).json({ message: "Unable to delete person" });
+    }
   };
 
   app.get("/api/courses/:courseId/users", findPeopleForCourse);
