@@ -4,7 +4,7 @@ import cors from "cors";
 import session from "express-session";
 import Hello from "./Hello";
 import Lab5 from "./Lab5/index";
-import db from "./Kambaz/Database";
+import connectToDatabase, { db } from "./Kambaz/Database";
 import UserRoutes from "./Kambaz/Users/routes";
 import CourseRoutes from "./Kambaz/Courses/routes";
 import ModuleRoutes from "./Kambaz/Modules/routes";
@@ -45,4 +45,16 @@ AssignmentRoutes(app, db);
 EnrollmentRoutes(app, db);
 PeopleRoutes(app, db);
 
-app.listen(process.env.PORT || 4000);
+const startServer = async () => {
+  try {
+    await connectToDatabase();
+    app.listen(process.env.PORT || 4000, () => {
+      console.log("Server is running");
+    });
+  } catch (error) {
+    console.error("Unable to connect to MongoDB", error);
+    process.exit(1);
+  }
+};
+
+startServer();
