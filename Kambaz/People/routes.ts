@@ -1,9 +1,9 @@
 import UsersDao from "../Users/dao";
 import EnrollmentsDao from "../Enrollments/dao";
 
-export default function PeopleRoutes(app, db) {
-  const usersDao = UsersDao(db);
-  const enrollmentsDao = EnrollmentsDao(db);
+export default function PeopleRoutes(app) {
+  const usersDao = UsersDao();
+  const enrollmentsDao = EnrollmentsDao();
 
   const canManagePeople = (req) => {
     const currentUser = req.session["currentUser"];
@@ -12,8 +12,7 @@ export default function PeopleRoutes(app, db) {
 
   const findPeopleForCourse = async (req, res) => {
     try {
-      const users = await usersDao.findUsersForCourse(req.params.courseId);
-      res.json(users);
+      res.json(await usersDao.findUsersForCourse(req.params.courseId));
     } catch (error) {
       res.status(500).json({ message: "Unable to find people for this course" });
     }
@@ -27,7 +26,7 @@ export default function PeopleRoutes(app, db) {
 
     try {
       const user = await usersDao.createUser(req.body);
-      enrollmentsDao.enrollUserInCourse(user._id, req.params.courseId);
+      await enrollmentsDao.enrollUserInCourse(user._id, req.params.courseId);
       res.json(user);
     } catch (error) {
       res.status(500).json({ message: "Unable to create person" });
