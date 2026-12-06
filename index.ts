@@ -4,6 +4,7 @@ import cors from "cors";
 import session from "express-session";
 import Hello from "./Hello";
 import Lab5 from "./Lab5/index";
+import Lab6 from "./Lab6/index";
 import connectToDatabase from "./Kambaz/Database";
 import UserRoutes from "./Kambaz/Users/routes";
 import CourseRoutes from "./Kambaz/Courses/routes";
@@ -38,6 +39,7 @@ app.use(express.json());
 
 Hello(app);
 Lab5(app);
+Lab6(app);
 UserRoutes(app);
 CourseRoutes(app);
 ModuleRoutes(app);
