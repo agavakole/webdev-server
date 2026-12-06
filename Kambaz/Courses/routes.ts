@@ -5,11 +5,15 @@ export default function CourseRoutes(app, db) {
   const dao = CoursesDao(db);
   const enrollmentsDao = EnrollmentsDao(db);
 
-  const findAllCourses = (req, res) => {
-    res.json(dao.findAllCourses());
+  const findAllCourses = async (req, res) => {
+    try {
+      res.json(await dao.findAllCourses());
+    } catch (error) {
+      res.status(500).json({ message: "Unable to find courses" });
+    }
   };
 
-  const findCoursesForEnrolledUser = (req, res) => {
+  const findCoursesForEnrolledUser = async (req, res) => {
     let { userId } = req.params;
 
     if (userId === "current") {
@@ -23,10 +27,14 @@ export default function CourseRoutes(app, db) {
       userId = currentUser._id;
     }
 
-    res.json(dao.findCoursesForEnrolledUser(userId));
+    try {
+      res.json(await dao.findCoursesForEnrolledUser(userId));
+    } catch (error) {
+      res.status(500).json({ message: "Unable to find enrolled courses" });
+    }
   };
 
-  const createCourse = (req, res) => {
+  const createCourse = async (req, res) => {
     const currentUser = req.session["currentUser"];
 
     if (!currentUser) {
@@ -34,27 +42,41 @@ export default function CourseRoutes(app, db) {
       return;
     }
 
-    const newCourse = dao.createCourse(req.body);
-    enrollmentsDao.enrollUserInCourse(currentUser._id, newCourse._id);
-    res.json(newCourse);
-  };
-
-  const deleteCourse = (req, res) => {
-    const { courseId } = req.params;
-    dao.deleteCourse(courseId);
-    res.sendStatus(200);
-  };
-
-  const updateCourse = (req, res) => {
-    const { courseId } = req.params;
-    const updatedCourse = dao.updateCourse(courseId, req.body);
-
-    if (!updatedCourse) {
-      res.sendStatus(404);
-      return;
+    try {
+      const newCourse = await dao.createCourse(req.body);
+      enrollmentsDao.enrollUserInCourse(currentUser._id, newCourse._id);
+      res.json(newCourse);
+    } catch (error) {
+      res.status(500).json({ message: "Unable to create course" });
     }
+  };
 
-    res.json(updatedCourse);
+  const deleteCourse = async (req, res) => {
+    const { courseId } = req.params;
+
+    try {
+      await dao.deleteCourse(courseId);
+      res.sendStatus(200);
+    } catch (error) {
+      res.status(500).json({ message: "Unable to delete course" });
+    }
+  };
+
+  const updateCourse = async (req, res) => {
+    const { courseId } = req.params;
+
+    try {
+      const updatedCourse = await dao.updateCourse(courseId, req.body);
+
+      if (!updatedCourse) {
+        res.sendStatus(404);
+        return;
+      }
+
+      res.json(updatedCourse);
+    } catch (error) {
+      res.status(500).json({ message: "Unable to update course" });
+    }
   };
 
   app.get("/api/courses", findAllCourses);
