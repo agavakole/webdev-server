@@ -15,9 +15,10 @@ export default function CoursesDao() {
     CourseModel.deleteOne({ _id: courseId });
 
   const updateCourse = async (courseId, courseUpdates) => {
+    const { _id, ...updates } = courseUpdates;
     await CourseModel.updateOne(
       { _id: courseId },
-      { $set: courseUpdates }
+      { $set: updates }
     );
     return CourseModel.findById(courseId).lean();
   };
