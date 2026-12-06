@@ -1,9 +1,9 @@
 import CoursesDao from "./dao";
 import EnrollmentsDao from "../Enrollments/dao";
 
-export default function CourseRoutes(app, db) {
-  const dao = CoursesDao(db);
-  const enrollmentsDao = EnrollmentsDao(db);
+export default function CourseRoutes(app) {
+  const dao = CoursesDao();
+  const enrollmentsDao = EnrollmentsDao();
 
   const findAllCourses = async (req, res) => {
     try {
@@ -28,7 +28,8 @@ export default function CourseRoutes(app, db) {
     }
 
     try {
-      res.json(await dao.findCoursesForEnrolledUser(userId));
+      const enrollments = await enrollmentsDao.findCoursesForUser(userId);
+      res.json(enrollments.map((enrollment) => enrollment.course).filter(Boolean));
     } catch (error) {
       res.status(500).json({ message: "Unable to find enrolled courses" });
     }
@@ -44,7 +45,7 @@ export default function CourseRoutes(app, db) {
 
     try {
       const newCourse = await dao.createCourse(req.body);
-      enrollmentsDao.enrollUserInCourse(currentUser._id, newCourse._id);
+      await enrollmentsDao.enrollUserInCourse(currentUser._id, newCourse._id);
       res.json(newCourse);
     } catch (error) {
       res.status(500).json({ message: "Unable to create course" });
@@ -55,6 +56,7 @@ export default function CourseRoutes(app, db) {
     const { courseId } = req.params;
 
     try {
+      await enrollmentsDao.unenrollAllUsersFromCourse(courseId);
       await dao.deleteCourse(courseId);
       res.sendStatus(200);
     } catch (error) {
