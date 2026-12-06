@@ -1,7 +1,7 @@
 import { v4 as uuidv4 } from "uuid";
 import EnrollmentModel from "./model";
 
-export default function EnrollmentsDao(db) {
+export default function EnrollmentsDao() {
   const findCoursesForUser = (userId) =>
     EnrollmentModel.find({ user: userId }).populate("course").lean();
 
