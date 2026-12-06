@@ -1,16 +1,15 @@
 import { v4 as uuidv4 } from "uuid";
+import UserModel from "./model";
 
 export default function UsersDao(db) {
-  const users = db.users;
-
   const findUserByCredentials = (username, password) =>
-    users.find((user) => user.username === username && user.password === password);
+    UserModel.findOne({ username, password }).lean();
 
   const findUserByUsername = (username) =>
-    users.find((user) => user.username === username);
+    UserModel.findOne({ username }).lean();
 
-  const createUser = (user) => {
-    const newUser = {
+  const createUser = async (user) => {
+    const newUser = new UserModel({
       _id: uuidv4(),
       username: user.username,
       password: user.password,
@@ -22,40 +21,36 @@ export default function UsersDao(db) {
       section: user.section || "",
       lastActivity: user.lastActivity || "",
       totalActivity: user.totalActivity || "",
-    };
-    users.push(newUser);
-    return newUser;
+    });
+
+    await newUser.save();
+    return newUser.toObject();
   };
 
   const findUserById = (userId) =>
-    users.find((user) => user._id === userId);
+    UserModel.findById(userId).lean();
 
-  const findUsersForCourse = (courseId) => {
+  const findUsersForCourse = async (courseId) => {
     const enrolledUserIds = db.enrollments
       .filter((enrollment) => enrollment.course === courseId)
       .map((enrollment) => enrollment.user);
 
-    return db.users.filter((user) => enrolledUserIds.includes(user._id));
+    return UserModel.find({ _id: { $in: enrolledUserIds } }).lean();
   };
 
-  const deleteUser = (userId) => {
-    const index = db.users.findIndex((user) => user._id === userId);
-
-    if (index !== -1) {
-      db.users.splice(index, 1);
-    }
-
-    db.enrollments = db.enrollments.filter((enrollment) => enrollment.user !== userId);
+  const deleteUser = async (userId) => {
+    await UserModel.deleteOne({ _id: userId });
+    db.enrollments = db.enrollments.filter(
+      (enrollment) => enrollment.user !== userId
+    );
   };
 
-  const updateUser = (userId, user) => {
-    const index = users.findIndex((item) => item._id === userId);
-
-    if (index !== -1) {
-      users[index] = { ...users[index], ...user, _id: userId };
-    }
-
-    return users[index];
+  const updateUser = async (userId, user) => {
+    await UserModel.updateOne(
+      { _id: userId },
+      { $set: user }
+    );
+    return UserModel.findById(userId).lean();
   };
 
   return {
