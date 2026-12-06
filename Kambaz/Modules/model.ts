@@ -21,7 +21,6 @@ const moduleSchema = new mongoose.Schema(
   { collection: "modules" }
 );
 
-const ModuleModel =
-  mongoose.models.ModuleModel || mongoose.model("ModuleModel", moduleSchema);
+const ModuleModel = mongoose.model("ModuleModel", moduleSchema);
 
 export default ModuleModel;
