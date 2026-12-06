@@ -27,7 +27,8 @@ export default function PeopleRoutes(app) {
     try {
       const user = await usersDao.createUser(req.body);
       await enrollmentsDao.enrollUserInCourse(user._id, req.params.courseId);
-      res.json(user);
+      const { password, ...safeUser } = user;
+      res.json(safeUser);
     } catch (error) {
       res.status(500).json({ message: "Unable to create person" });
     }
@@ -47,7 +48,8 @@ export default function PeopleRoutes(app) {
         return;
       }
 
-      res.json(updatedUser);
+      const { password, ...safeUser } = updatedUser;
+      res.json(safeUser);
     } catch (error) {
       res.status(500).json({ message: "Unable to update person" });
     }
