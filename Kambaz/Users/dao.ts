@@ -17,10 +17,7 @@ export default function UsersDao() {
     }
 
     if (name) {
-      filter.$or = [
-        { firstName: { $regex: name, $options: "i" } },
-        { lastName: { $regex: name, $options: "i" } },
-      ];
+      filter.lastName = { $regex: name, $options: "i" };
     }
 
     return UserModel.find(filter).select("-password").lean();
