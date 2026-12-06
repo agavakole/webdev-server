@@ -16,7 +16,6 @@ const courseSchema = new mongoose.Schema(
   { collection: "courses" }
 );
 
-const CourseModel =
-  mongoose.models.CourseModel || mongoose.model("CourseModel", courseSchema);
+const CourseModel = mongoose.model("CourseModel", courseSchema);
 
 export default CourseModel;
