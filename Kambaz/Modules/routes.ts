@@ -1,7 +1,7 @@
 import ModulesDao from "./dao";
 
-export default function ModuleRoutes(app, db) {
-  const dao = ModulesDao(db);
+export default function ModuleRoutes(app) {
+  const dao = ModulesDao();
 
   const findModulesForCourse = async (req, res) => {
     const { courseId } = req.params;
