@@ -74,7 +74,7 @@ export default function UserRoutes(app) {
         return;
       }
 
-      const currentUser = await dao.createUser(req.body);
+      const currentUser = await dao.createUser({ ...req.body, role: "STUDENT" });
       req.session["currentUser"] = currentUser;
       res.json(currentUser);
     } catch (error) {
