@@ -9,8 +9,22 @@ export default function UsersDao() {
   const findUserByUsername = (username) =>
     UserModel.findOne({ username }).lean();
 
-  const findAllUsers = () =>
-    UserModel.find().lean();
+  const findUsers = (role, name) => {
+    const filter = {};
+
+    if (role) {
+      filter.role = role;
+    }
+
+    if (name) {
+      filter.$or = [
+        { firstName: { $regex: name, $options: "i" } },
+        { lastName: { $regex: name, $options: "i" } },
+      ];
+    }
+
+    return UserModel.find(filter).select("-password").lean();
+  };
 
   const createUser = async (user) => {
     const newUser = new UserModel({
@@ -57,7 +71,7 @@ export default function UsersDao() {
   return {
     findUserByCredentials,
     findUserByUsername,
-    findAllUsers,
+    findUsers,
     createUser,
     findUserById,
     findUsersForCourse,
