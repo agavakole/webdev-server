@@ -52,6 +52,16 @@ export default function CourseRoutes(app) {
     }
   };
 
+
+  const createCourseForApi = async (req, res) => {
+    try {
+      const newCourse = await dao.createCourse(req.body);
+      res.json(newCourse);
+    } catch (error) {
+      res.status(500).json({ message: "Unable to create course" });
+    }
+  };
+
   const deleteCourse = async (req, res) => {
     const { courseId } = req.params;
 
@@ -82,6 +92,7 @@ export default function CourseRoutes(app) {
   };
 
   app.get("/api/courses", findAllCourses);
+  app.post("/api/courses", createCourseForApi);
   app.get("/api/users/:userId/courses", findCoursesForEnrolledUser);
   app.post("/api/users/current/courses", createCourse);
   app.delete("/api/courses/:courseId", deleteCourse);
