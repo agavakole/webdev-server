@@ -10,7 +10,7 @@ export default function UsersDao() {
     UserModel.findOne({ username }).lean();
 
   const findUsers = (role, name) => {
-    const filter = {};
+    const filter: any = {};
 
     if (role) {
       filter.role = role;
