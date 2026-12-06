@@ -4,7 +4,7 @@ import EnrollmentModel from "../Enrollments/model";
 
 export default function UsersDao() {
   const findUserByCredentials = (username, password) =>
-    UserModel.findOne({ username, password }).lean();
+    UserModel.findOne({ username, password }).sort({ role: 1 }).lean();
 
   const findUserByUsername = (username) =>
     UserModel.findOne({ username }).lean();
