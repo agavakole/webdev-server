@@ -13,8 +13,6 @@ const enrollmentSchema = new mongoose.Schema(
   { collection: "enrollments" }
 );
 
-const EnrollmentModel =
-  mongoose.models.EnrollmentModel ||
-  mongoose.model("EnrollmentModel", enrollmentSchema);
+const EnrollmentModel = mongoose.model("EnrollmentModel", enrollmentSchema);
 
 export default EnrollmentModel;
