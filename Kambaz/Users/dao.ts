@@ -50,7 +50,7 @@ export default function UsersDao() {
 
   const findUsersForCourse = async (courseId) => {
     const enrollments = await EnrollmentModel.find({ course: courseId })
-      .populate("user")
+      .populate({ path: "user", select: "-password" })
       .lean();
     return enrollments.map((enrollment) => enrollment.user).filter(Boolean);
   };
