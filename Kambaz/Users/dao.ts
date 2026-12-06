@@ -61,9 +61,10 @@ export default function UsersDao() {
   };
 
   const updateUser = async (userId, user) => {
+    const { _id, ...updates } = user;
     await UserModel.updateOne(
       { _id: userId },
-      { $set: user }
+      { $set: updates }
     );
     return UserModel.findById(userId).lean();
   };
