@@ -42,7 +42,7 @@ UserRoutes(app);
 CourseRoutes(app);
 ModuleRoutes(app, db);
 AssignmentRoutes(app, db);
-EnrollmentRoutes(app, db);
+EnrollmentRoutes(app);
 PeopleRoutes(app);
 
 const startServer = async () => {
