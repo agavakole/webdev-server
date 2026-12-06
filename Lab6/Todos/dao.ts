@@ -11,8 +11,8 @@ export default function TodosDao() {
   const createTodo = async (todo) => {
     const newTodo = new TodoModel({
       ...todo,
-      _id: uuidv4(),
-      completed: todo.completed || false,
+      _id: todo._id || uuidv4(),
+      completed: todo.completed ?? false,
     });
     await newTodo.save();
     return newTodo.toObject();
