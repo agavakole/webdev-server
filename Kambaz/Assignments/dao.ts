@@ -12,9 +12,10 @@ export default function AssignmentsDao() {
   };
 
   const updateAssignment = async (assignmentId, updates) => {
+    const { _id, ...assignmentUpdates } = updates;
     await AssignmentModel.updateOne(
       { _id: assignmentId },
-      { $set: updates }
+      { $set: assignmentUpdates }
     );
     return AssignmentModel.findById(assignmentId).lean();
   };
