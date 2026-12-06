@@ -5,6 +5,12 @@ export default function EnrollmentRoutes(app) {
 
   const enroll = async (req, res) => {
     const { uid, cid } = req.params;
+    const currentUser = req.session["currentUser"];
+
+    if (!currentUser || (currentUser._id !== uid && currentUser.role !== "ADMIN")) {
+      res.sendStatus(401);
+      return;
+    }
 
     try {
       await dao.enrollUserInCourse(uid, cid);
@@ -16,6 +22,12 @@ export default function EnrollmentRoutes(app) {
 
   const unenroll = async (req, res) => {
     const { uid, cid } = req.params;
+    const currentUser = req.session["currentUser"];
+
+    if (!currentUser || (currentUser._id !== uid && currentUser.role !== "ADMIN")) {
+      res.sendStatus(401);
+      return;
+    }
 
     try {
       await dao.unenrollUserFromCourse(uid, cid);
