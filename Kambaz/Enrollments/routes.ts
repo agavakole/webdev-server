@@ -1,12 +1,20 @@
 import EnrollmentsDao from "./dao";
+import CourseModel from "../Courses/model";
 
 export default function EnrollmentRoutes(app) {
   const dao = EnrollmentsDao();
 
+  const currentUser = (req) => req.session["currentUser"];
+  const isStudent = (req) => currentUser(req)?.role === "STUDENT";
+
   const enroll = async (req, res) => {
-    const { uid, cid } = req.params;
+    const user = currentUser(req);
+    if (!user) return res.sendStatus(401);
+    if (!isStudent(req) || user._id !== req.params.uid) return res.sendStatus(403);
     try {
-      await dao.enrollUserInCourse(uid, cid);
+      const course = await CourseModel.findById(req.params.cid).lean();
+      if (!course) return res.sendStatus(404);
+      await dao.enrollUserInCourse(user._id, req.params.cid);
       res.sendStatus(200);
     } catch (error) {
       res.status(500).json({ message: "Unable to enroll user" });
@@ -14,9 +22,11 @@ export default function EnrollmentRoutes(app) {
   };
 
   const unenroll = async (req, res) => {
-    const { uid, cid } = req.params;
+    const user = currentUser(req);
+    if (!user) return res.sendStatus(401);
+    if (!isStudent(req) || user._id !== req.params.uid) return res.sendStatus(403);
     try {
-      await dao.unenrollUserFromCourse(uid, cid);
+      await dao.unenrollUserFromCourse(user._id, req.params.cid);
       res.sendStatus(200);
     } catch (error) {
       res.status(500).json({ message: "Unable to unenroll user" });

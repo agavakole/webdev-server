@@ -1,9 +1,19 @@
 import CoursesDao from "./dao";
 import EnrollmentsDao from "../Enrollments/dao";
+import EnrollmentModel from "../Enrollments/model";
 
 export default function CourseRoutes(app) {
   const dao = CoursesDao();
   const enrollmentsDao = EnrollmentsDao();
+
+  const currentUser = (req) => req.session["currentUser"];
+  const isFaculty = (req) => currentUser(req)?.role === "FACULTY";
+
+  const canAccessCourse = async (req, courseId) => {
+    const user = currentUser(req);
+    if (!user) return false;
+    return Boolean(await EnrollmentModel.exists({ user: user._id, course: courseId }));
+  };
 
   const findAllCourses = async (req, res) => {
     try {
@@ -14,21 +24,13 @@ export default function CourseRoutes(app) {
   };
 
   const findCoursesForEnrolledUser = async (req, res) => {
-    let { userId } = req.params;
-
-    if (userId === "current") {
-      const currentUser = req.session["currentUser"];
-
-      if (!currentUser) {
-        res.sendStatus(401);
-        return;
-      }
-
-      userId = currentUser._id;
+    const user = currentUser(req);
+    if (!user) return res.sendStatus(401);
+    if (req.params.userId !== "current" && req.params.userId !== user._id) {
+      return res.sendStatus(403);
     }
-
     try {
-      const enrollments = await enrollmentsDao.findCoursesForUser(userId);
+      const enrollments = await enrollmentsDao.findCoursesForUser(user._id);
       res.json(enrollments.map((enrollment) => enrollment.course).filter(Boolean));
     } catch (error) {
       res.status(500).json({ message: "Unable to find enrolled courses" });
@@ -36,38 +38,24 @@ export default function CourseRoutes(app) {
   };
 
   const createCourse = async (req, res) => {
-    const currentUser = req.session["currentUser"];
-
-    if (!currentUser) {
-      res.sendStatus(401);
-      return;
-    }
-
+    if (!currentUser(req)) return res.sendStatus(401);
+    if (!isFaculty(req)) return res.sendStatus(403);
     try {
       const newCourse = await dao.createCourse(req.body);
-      await enrollmentsDao.enrollUserInCourse(currentUser._id, newCourse._id);
-      res.json(newCourse);
-    } catch (error) {
-      res.status(500).json({ message: "Unable to create course" });
-    }
-  };
-
-
-  const createCourseForApi = async (req, res) => {
-    try {
-      const newCourse = await dao.createCourse(req.body);
-      res.json(newCourse);
+      await enrollmentsDao.enrollUserInCourse(currentUser(req)._id, newCourse._id);
+      res.status(201).json(newCourse);
     } catch (error) {
       res.status(500).json({ message: "Unable to create course" });
     }
   };
 
   const deleteCourse = async (req, res) => {
-    const { courseId } = req.params;
-
+    if (!currentUser(req)) return res.sendStatus(401);
+    if (!isFaculty(req)) return res.sendStatus(403);
     try {
-      await enrollmentsDao.unenrollAllUsersFromCourse(courseId);
-      await dao.deleteCourse(courseId);
+      if (!(await canAccessCourse(req, req.params.courseId))) return res.sendStatus(403);
+      await enrollmentsDao.unenrollAllUsersFromCourse(req.params.courseId);
+      await dao.deleteCourse(req.params.courseId);
       res.sendStatus(200);
     } catch (error) {
       res.status(500).json({ message: "Unable to delete course" });
@@ -75,16 +63,12 @@ export default function CourseRoutes(app) {
   };
 
   const updateCourse = async (req, res) => {
-    const { courseId } = req.params;
-
+    if (!currentUser(req)) return res.sendStatus(401);
+    if (!isFaculty(req)) return res.sendStatus(403);
     try {
-      const updatedCourse = await dao.updateCourse(courseId, req.body);
-
-      if (!updatedCourse) {
-        res.sendStatus(404);
-        return;
-      }
-
+      if (!(await canAccessCourse(req, req.params.courseId))) return res.sendStatus(403);
+      const updatedCourse = await dao.updateCourse(req.params.courseId, req.body);
+      if (!updatedCourse) return res.sendStatus(404);
       res.json(updatedCourse);
     } catch (error) {
       res.status(500).json({ message: "Unable to update course" });
@@ -92,7 +76,7 @@ export default function CourseRoutes(app) {
   };
 
   app.get("/api/courses", findAllCourses);
-  app.post("/api/courses", createCourseForApi);
+  app.post("/api/courses", createCourse);
   app.get("/api/users/:userId/courses", findCoursesForEnrolledUser);
   app.post("/api/users/current/courses", createCourse);
   app.delete("/api/courses/:courseId", deleteCourse);

@@ -12,6 +12,7 @@ import ModuleRoutes from "./Kambaz/Modules/routes";
 import AssignmentRoutes from "./Kambaz/Assignments/routes";
 import EnrollmentRoutes from "./Kambaz/Enrollments/routes";
 import PeopleRoutes from "./Kambaz/People/routes";
+import QuizRoutes from "./Kambaz/Quizzes/routes";
 
 const app = express();
 
@@ -46,6 +47,7 @@ ModuleRoutes(app);
 AssignmentRoutes(app);
 EnrollmentRoutes(app);
 PeopleRoutes(app);
+QuizRoutes(app);
 
 const startServer = async () => {
   try {
