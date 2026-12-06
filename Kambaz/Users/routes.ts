@@ -3,17 +3,7 @@ import UsersDao from "./dao";
 export default function UserRoutes(app) {
   const dao = UsersDao();
 
-  const canManageUsers = (req) => {
-    const currentUser = req.session["currentUser"];
-    return currentUser && currentUser.role === "ADMIN";
-  };
-
   const findUsers = async (req, res) => {
-    if (!canManageUsers(req)) {
-      res.sendStatus(403);
-      return;
-    }
-
     try {
       const { role, name } = req.query;
       res.json(await dao.findUsers(role, name));
@@ -118,22 +108,9 @@ export default function UserRoutes(app) {
   const updateUser = async (req, res) => {
     const { userId } = req.params;
     const currentUser = req.session["currentUser"];
-    const isAdmin = canManageUsers(req);
-
-    if (!currentUser || (currentUser._id !== userId && !isAdmin)) {
-      res.sendStatus(401);
-      return;
-    }
 
     try {
-      const updates = { ...req.body };
-
-      if (!isAdmin) {
-        delete updates.role;
-        delete updates._id;
-      }
-
-      const updatedUser = await dao.updateUser(userId, updates);
+      const updatedUser = await dao.updateUser(userId, req.body);
 
       if (!updatedUser) {
         res.sendStatus(404);
