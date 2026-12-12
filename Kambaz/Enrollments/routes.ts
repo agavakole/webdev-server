@@ -10,7 +10,7 @@ export default function EnrollmentRoutes(app) {
   const enroll = async (req, res) => {
     const user = currentUser(req);
     if (!user) return res.sendStatus(401);
-    if (!isStudent(req) || user._id !== req.params.uid) return res.sendStatus(403);
+    if (!isStudent(req) || (req.params.uid !== "current" && user._id !== req.params.uid)) return res.sendStatus(403);
     try {
       const course = await CourseModel.findById(req.params.cid).lean();
       if (!course) return res.sendStatus(404);
@@ -24,7 +24,7 @@ export default function EnrollmentRoutes(app) {
   const unenroll = async (req, res) => {
     const user = currentUser(req);
     if (!user) return res.sendStatus(401);
-    if (!isStudent(req) || user._id !== req.params.uid) return res.sendStatus(403);
+    if (!isStudent(req) || (req.params.uid !== "current" && user._id !== req.params.uid)) return res.sendStatus(403);
     try {
       await dao.unenrollUserFromCourse(user._id, req.params.cid);
       res.sendStatus(200);
